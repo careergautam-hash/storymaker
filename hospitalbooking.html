@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hospital Appointment Booking</title>
+<style>
+:root{--bg:#f3f8fa;--cd:#fff;--tx:#12222d;--mu:#4a5a66;--ac:#0a6c68;--on:#fff;--bd:#cbd8df;--er:#a1190f;--ok:#17653a;--wa:#8a5a00;box-sizing:border-box}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1a21;--cd:#16252e;--tx:#e9f0f4;--mu:#a9b9c3;--ac:#52d6cc;--on:#05201e;--bd:#2c3f4a;--er:#ff9d94;--ok:#6fdc9a;--wa:#f0c36a}}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header,main,footer{max-width:760px;margin:0 auto;padding:12px 16px}
+h1{font-size:22px;margin:4px 0}h2{font-size:19px;margin:14px 0 8px}h3{font-size:16px}
+.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:var(--cd);padding:8px;z-index:9}
+.notice{background:var(--cd);border:1px solid var(--er);color:var(--er);border-radius:10px;padding:8px 12px;font-size:14px;margin:6px 0 10px}
+.mu{color:var(--mu)}small{color:var(--mu)}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+button,input,select,textarea{font:inherit;color:var(--tx)}
+button{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}
+nav{display:flex;gap:8px}
+.tab{flex:1;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--cd)}
+.tab.on{background:var(--ac);color:var(--on);border-color:var(--ac)}
+.card{background:var(--cd);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:0 0 12px;text-align:left}
+.card.ok{border-color:var(--ok)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.pick,.doc{display:flex;flex-direction:column;gap:2px;margin:0}
+.ic{font-size:26px}
+.sel{box-shadow:0 0 0 3px var(--ac)}
+.cal,.slots{grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
+.day,.slot{background:var(--cd);border:1px solid var(--bd);border-radius:10px;padding:6px 4px;display:flex;flex-direction:column;align-items:center}
+.day.full{border-style:dashed}.slot.booked,.slot.blocked,.slot.past{text-decoration:line-through}
+.btn{background:var(--ac);color:var(--on);border:0;border-radius:10px;padding:12px 16px;font-weight:600}
+.btn.ghost{background:transparent;color:var(--ac);border:1px solid var(--ac)}
+.btn.danger{background:var(--er);color:var(--cd)}.btn.sm{padding:6px 10px;margin:2px;font-size:14px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.actions .btn{flex:1}
+label{display:block;margin:10px 0 4px;color:var(--mu);font-size:14px}
+input:not([type=radio]):not([type=checkbox]),select,textarea{width:100%;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--bg)}
+.rad{display:inline-flex;gap:6px;align-items:center;margin-right:14px;color:var(--tx)}
+fieldset{border:0;padding:0;margin:10px 0}legend{color:var(--mu);font-size:14px}
+.err{border:1px solid var(--er);color:var(--er);border-radius:10px;padding:8px 12px;margin:8px 0}.err ul{margin:0;padding-left:18px}
+.empty,.note{color:var(--mu);padding:8px 0}
+.row{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--bd)}.row:last-child{border:0}.row b{text-align:right}
+.ref{font-size:22px;font-weight:700;letter-spacing:1px;margin:4px 0}
+.badge{font-size:12px;border:1px solid currentColor;border-radius:99px;padding:1px 8px;letter-spacing:0}
+.badge.booked{color:var(--ac)}.badge.completed{color:var(--ok)}.badge.noshow{color:var(--wa)}.badge.cancelled{color:var(--er)}
+.prog{display:flex;gap:4px;list-style:none;padding:0;margin:8px 0}
+.prog li{flex:1;text-align:center;font-size:12px;color:var(--mu);border-top:4px solid var(--bd);padding-top:4px}
+.prog li.done,.prog li.cur{border-color:var(--ac);color:var(--tx)}.prog span{display:none}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.stats b{font-size:20px;display:block}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top}
+.mbg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px;z-index:10}
+.modal{background:var(--cd);border-radius:14px;padding:18px;max-width:420px;width:100%}
+footer{text-align:center}a{color:var(--ac)}
+@media(prefers-reduced-motion:no-preference){button{transition:box-shadow .15s}}
+
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<a class="skip" href="#app">Skip to content</a>
+<header><h1 id="ttl">🏥 City Hospital Appointments</h1>
+<p class="notice" id="note" role="note"></p>
+<nav id="nav" aria-label="Main"><button class="tab on" data-v="book">Book</button><button class="tab" data-v="mine">My appointments</button></nav></header>
+<main id="app"><noscript>Please enable JavaScript to book an appointment.</noscript></main>
+<footer id="ft"></footer>
+<script>
+// Shared data + storage module. Swap `Store` for Firebase/Supabase later.
+const ADMIN_PIN="1234";
+const HOLIDAYS=["01-01","01-26","08-15","12-25"]; // MM-DD, repeats yearly
+const DEPTS=[
+{id:"gen",name:"General Medicine",icon:"🩺",desc:"Checkups and everyday illness"},
+{id:"car",name:"Cardiology",icon:"❤️",desc:"Heart and blood pressure"},
+{id:"ped",name:"Pediatrics",icon:"🧒",desc:"Children's health"},
+{id:"ort",name:"Orthopedics",icon:"🦴",desc:"Bones, joints, spine"},
+{id:"der",name:"Dermatology",icon:"🧴",desc:"Skin, hair and nails"},
+{id:"gyn",name:"Gynecology",icon:"🌸",desc:"Women's health"},
+{id:"ent",name:"ENT",icon:"👂",desc:"Ear, nose and throat"},
+{id:"eye",name:"Ophthalmology",icon:"👁️",desc:"Eye care"}];
+// [dept,name,specialty,years,languages,fee,workdays(0=Sun),startHour,endHour,slotMinutes]
+const DOCTORS=[
+["gen","Dr. Anita Rao","Family medicine",12,"English,Hindi",40,"12345",9,16,20],
+["gen","Dr. Marcus Lee","Internal medicine",8,"English,Mandarin",45,"12456",10,17,30],
+["gen","Dr. Fatima Khan","Geriatrics",15,"English,Arabic,Urdu",50,"1235",9,15,20],
+["car","Dr. Priya Nair","Interventional cardiology",14,"English,Hindi,Malayalam",90,"135",9,15,30],
+["car","Dr. Samuel Okafor","Heart failure",10,"English,French",85,"2456",10,16,30],
+["car","Dr. David Cohen","Preventive cardiology",18,"English,Hebrew",95,"1234",9,14,30],
+["ped","Dr. Elena Rossi","General pediatrics",9,"English,Italian,Spanish",50,"12345",9,16,15],
+["ped","Dr. Tom Becker","Neonatology",11,"English,German",60,"1356",10,17,20],
+["ped","Dr. Aisha Verma","Child development",7,"English,Hindi",55,"2345",9,15,20],
+["ort","Dr. Hiro Tanaka","Sports medicine",13,"English,Japanese",80,"1245",9,16,30],
+["ort","Dr. Laila Haddad","Joint replacement",16,"English,Arabic",100,"236",10,16,30],
+["ort","Dr. Carlos Mendez","Spine surgery",20,"English,Spanish",110,"135",9,14,30],
+["der","Dr. Grace Kim","Medical dermatology",8,"English,Korean",70,"12345",9,17,15],
+["der","Dr. Rohan Mehta","Cosmetic dermatology",10,"English,Hindi,Gujarati",75,"2456",10,18,20],
+["der","Dr. Nina Petrov","Pediatric dermatology",12,"English,Russian",70,"1346",9,15,20],
+["gyn","Dr. Sofia Alvarez","Obstetrics",14,"English,Spanish",80,"1235",9,16,30],
+["gyn","Dr. Meera Iyer","Reproductive health",11,"English,Hindi,Tamil",75,"2346",10,17,20],
+["gyn","Dr. Hannah Berg","Gynecologic oncology",17,"English,German",100,"145",9,14,30],
+["ent","Dr. Omar Farouk","Otology",12,"English,Arabic",65,"12456",9,16,20],
+["ent","Dr. Julia Stein","Head and neck",9,"English,German",70,"1235",10,16,20],
+["ent","Dr. Ravi Shah","Sinus and allergy",15,"English,Hindi,Gujarati",65,"2345",9,15,15],
+["eye","Dr. Mei Lin","Retina",13,"English,Mandarin",85,"1346",9,16,20],
+["eye","Dr. Paul Dubois","Cataract surgery",19,"English,French",90,"245",10,15,30],
+["eye","Dr. Sana Malik","Pediatric ophthalmology",8,"English,Urdu,Hindi",75,"12345",9,16,20]
+].map((r,i)=>({id:"d"+i,dept:r[0],name:r[1],spec:r[2],years:r[3],langs:r[4].split(","),fee:r[5],days:r[6].split("").map(Number),start:r[7],end:r[8],slot:r[9]}));
+const Store={ok:true,
+ get(k,d){try{const v=localStorage.getItem("hb_"+k);return v?JSON.parse(v):d}catch(e){return d}},
+ set(k,v){try{localStorage.setItem("hb_"+k,JSON.stringify(v));return true}catch(e){return false}}};
+Store.ok=Store.set("probe",1);
+
+// Hospital booking app. Shared by index.html (patients) and admin.html.
+const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),app=$("#app");let page=location.hash==="#admin"?"admin":"book";
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0"),digits=s=>String(s).replace(/\D/g,"");
+const iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const parse=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const fmtD=s=>parse(s).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",year:"numeric"});
+const hm=m=>pad(Math.floor(m/60))+":"+pad(m%60),mins=t=>{const[h,m]=t.split(":").map(Number);return h*60+m};
+const nowStr=()=>{const n=new Date();return iso(n)+" "+hm(n.getHours()*60+n.getMinutes())};
+const docById=id=>DOCTORS.find(d=>d.id===id),deptById=id=>DEPTS.find(d=>d.id===id);
+const appts=()=>Store.get("appts",[]),blocks=()=>Store.get("blocks",[]);
+const ST={booked:"Booked",completed:"Completed",noshow:"No-show",cancelled:"Cancelled"};
+const row=(k,v)=>'<div class="row"><span>'+k+'</span><b>'+esc(v)+'</b></div>';
+const LANGS=[...new Set(DOCTORS.flatMap(d=>d.langs))].sort();
+const fresh=()=>({view:"book",step:1,dept:null,doc:null,date:null,time:null,f:{type:"in-person",visit:"first"},q:"",lang:"",today:false,resched:null,done:null,rs:false,err:[],lk:{phone:"",id:"",searched:false}});
+let S=fresh(),lastKey="";
+
+// ---- slot logic ----
+function slotList(doc,date){const out=[],n=new Date(),nm=n.getHours()*60+n.getMinutes(),td=iso(n);
+ const A=appts().filter(a=>a.doc===doc.id&&a.date===date&&a.status!=="cancelled"),B=blocks().filter(b=>b.doc===doc.id&&b.date===date);
+ for(let m=doc.start*60;m+doc.slot<=doc.end*60;m+=doc.slot){const t=hm(m);let st="avail";
+  if(date<td||(date===td&&m<=nm))st="past";else if(A.some(a=>a.time===t))st="booked";else if(B.some(b=>!b.time||b.time===t))st="blocked";
+  out.push({t,st})}
+ return out}
+function dayState(doc,date){if(date<iso(new Date())||HOLIDAYS.includes(date.slice(5))||!doc.days.includes(parse(date).getDay()))return"off";
+ const L=slotList(doc,date);if(L.every(s=>s.st==="past"))return"off";return L.some(s=>s.st==="avail")?"open":"full"}
+
+// ---- helpers ----
+function modal(html,init){const bg=document.createElement("div");bg.className="mbg";bg.innerHTML='<div class="modal" role="dialog" aria-modal="true">'+html+'</div>';document.body.appendChild(bg);
+ const k=e=>{if(e.key==="Escape")close()},close=()=>{bg.remove();document.removeEventListener("keydown",k)};
+ document.addEventListener("keydown",k);bg.addEventListener("click",e=>{if(e.target===bg)close()});
+ const f=bg.querySelector("input,button");if(f)f.focus();init(bg,close)}
+function save(name,txt,type){const u=URL.createObjectURL(new Blob([txt],{type})),l=document.createElement("a");l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),500)}
+function ics(a){const d=docById(a.doc),day=a.date.replace(/-/g,""),c=t=>t.replace(":","")+"00";
+ save(a.id+".ics",["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//HospitalBooking//EN","BEGIN:VEVENT","UID:"+a.id+"@hospital-demo","DTSTAMP:"+new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z","DTSTART:"+day+"T"+c(a.time),"DTEND:"+day+"T"+c(hm(mins(a.time)+d.slot)),"SUMMARY:Appointment with "+d.name,"DESCRIPTION:Booking ID "+a.id+" ("+a.type+")","END:VEVENT","END:VCALENDAR"].join("\r\n"),"text/calendar")}
+function csv(){const H=["ID","Doctor","Department","Date","Time","Patient","Age","Gender","Phone","Email","Reason","Type","Visit","Status"];
+ const c=v=>{v=String(v==null?"":v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'}; // blocks CSV formula injection
+ const R=appts().map(a=>[a.id,docById(a.doc).name,deptById(a.dept).name,a.date,a.time,a.name,a.age,a.gender,a.phone,a.email,a.reason,a.type,a.visit,a.status]);
+ save("appointments.csv",[H].concat(R).map(r=>r.map(c).join(",")).join("\r\n"),"text/csv")}
+const fail=(m,step)=>{S.err=[m];if(step)S.step=step;render()};
+const errBox=()=>S.err.length?'<div class="err" role="alert"><ul>'+S.err.map(e=>"<li>"+esc(e)+"</li>").join("")+"</ul></div>":"";
+
+// ---- patient views ----
+const prog=()=>'<ol class="prog" aria-label="Progress">'+["Department","Doctor","Date & time","Details","Review"].map((s,i)=>'<li class="'+(i+1<S.step?"done":i+1===S.step?"cur":"")+'"'+(i+1===S.step?' aria-current="step"':"")+'><span>'+(i+1)+'</span>'+s+'</li>').join("")+'</ol>';
+const nav=(en,label)=>'<div class="actions"><button class="btn ghost" data-act="back">Back</button><button class="btn" data-act="next"'+(en?"":" disabled")+'>'+(label||"Continue")+'</button></div>';
+const step1=()=>'<h2>Choose a department</h2><div class="grid">'+DEPTS.map(d=>'<button class="card pick'+(S.dept===d.id?" sel":"")+'" data-act="dept" data-id="'+d.id+'"><span class="ic" aria-hidden="true">'+d.icon+'</span><b>'+esc(d.name)+'</b><small>'+esc(d.desc)+'</small></button>').join("")+'</div><div class="actions"><button class="btn ghost" data-act="dept" data-id="">Browse all doctors</button></div>';
+function docList(){const L=DOCTORS.filter(d=>(!S.dept||d.dept===S.dept)&&(!S.q||d.name.toLowerCase().includes(S.q.toLowerCase()))&&(!S.lang||d.langs.includes(S.lang))&&(!S.today||dayState(d,iso(new Date()))==="open"));
+ return L.length?L.map(d=>'<button class="card doc'+(S.doc===d.id?" sel":"")+'" data-act="doc" data-id="'+d.id+'" aria-pressed="'+(S.doc===d.id)+'"><b>'+esc(d.name)+'</b><span>'+esc(d.spec)+' · '+d.years+' yrs</span><small>'+esc(d.langs.join(", "))+' · $'+d.fee+' · '+d.slot+' min slots</small></button>').join(""):'<p class="empty">No doctors match. Try clearing a filter.</p>'}
+const step2=()=>'<h2>Choose a doctor</h2><div class="card"><label for="q">Search by name</label><input id="q" type="search" data-filter="q" value="'+esc(S.q)+'"><label for="ds">Department</label><select id="ds" data-filter="dept"><option value="">All</option>'+DEPTS.map(d=>'<option value="'+d.id+'"'+(S.dept===d.id?" selected":"")+'>'+esc(d.name)+'</option>').join("")+'</select><label for="lg">Language</label><select id="lg" data-filter="lang"><option value="">Any</option>'+LANGS.map(l=>'<option'+(S.lang===l?" selected":"")+'>'+l+'</option>').join("")+'</select><label class="rad"><input type="checkbox" data-filter="today"'+(S.today?" checked":"")+'> Available today</label></div><div id="dl" class="grid">'+docList()+'</div>'+nav(!!S.doc);
+function calHtml(d){const t=new Date();let h='<div class="grid cal" role="group" aria-label="Choose a date">';
+ for(let i=0;i<30;i++){const x=new Date(t.getFullYear(),t.getMonth(),t.getDate()+i),s=iso(x),st=dayState(d,s);
+  h+='<button class="day '+st+(S.date===s?" sel":"")+'" data-act="date" data-d="'+s+'"'+(st==="off"?" disabled":"")+' aria-pressed="'+(S.date===s)+'" aria-label="'+esc(fmtD(s))+(st==="full"?", fully booked":st==="off"?", unavailable":"")+'"><small>'+x.toLocaleDateString(undefined,{weekday:"short"})+'</small><b>'+x.getDate()+'</b><small>'+x.toLocaleDateString(undefined,{month:"short"})+(st==="full"?" · Full":"")+'</small></button>'}
+ return h+'</div>'}
+function slotsHtml(d){if(!S.date)return'<p class="empty">Pick a date to see times.</p>';
+ const L=slotList(d,S.date),lab={avail:"Free",booked:"Booked",past:"Past",blocked:"Blocked"};
+ let h='<h3>Times on '+esc(fmtD(S.date))+'</h3><div class="grid slots">'+L.map(s=>'<button class="slot '+s.st+(S.time===s.t?" sel":"")+'" data-act="time" data-t="'+s.t+'"'+(s.st!=="avail"?" disabled":"")+' aria-pressed="'+(S.time===s.t)+'">'+s.t+'<small>'+lab[s.st]+'</small></button>').join("")+'</div>';
+ if(!L.some(s=>s.st==="avail"))h+='<p class="empty">This day is fully booked.</p><button class="btn ghost" data-act="wait">Join the waitlist</button>';
+ return h}
+const step3=()=>{const d=docById(S.doc);return'<h2>Pick a date and time</h2><p class="mu">'+esc(d.name)+' · next 30 days. Holidays and days off are disabled.</p>'+(S.resched?'<p class="note">Rescheduling booking '+esc(S.resched)+'</p>':"")+calHtml(d)+slotsHtml(d)+nav(S.date&&S.time,S.resched?"Confirm new time":"Continue")};
+const fld=(id,l,type,x)=>'<label for="f-'+id+'">'+l+'</label><input id="f-'+id+'" data-f="'+id+'" type="'+type+'" value="'+esc(S.f[id]||"")+'" '+(x||"")+'>';
+const rad=(n,leg,o)=>'<fieldset><legend>'+leg+'</legend>'+o.map(([v,l])=>'<label class="rad"><input type="radio" name="'+n+'" data-f="'+n+'" value="'+v+'"'+(S.f[n]===v?" checked":"")+'> '+l+'</label>').join("")+'</fieldset>';
+const step4=()=>'<h2>Patient details</h2><div class="card">'+fld("name","Full name","text",'autocomplete="name" required')+fld("age","Age","number",'min="0" max="120" required')+'<label for="f-gender">Gender</label><select id="f-gender" data-f="gender" required>'+["","Female","Male","Other","Prefer not to say"].map(g=>'<option value="'+g+'"'+(S.f.gender===g?" selected":"")+'>'+(g||"Select")+'</option>').join("")+'</select>'+fld("phone","Phone","tel",'autocomplete="tel" required')+fld("email","Email","email",'autocomplete="email" required')+'<label for="f-reason">Reason for visit</label><textarea id="f-reason" data-f="reason" rows="3">'+esc(S.f.reason||"")+'</textarea>'+rad("type","Visit type",[["in-person","In person"],["video","Video"]])+rad("visit","Is this a",[["first","First visit"],["follow-up","Follow-up"]])+'</div>'+nav(true);
+function validate(){const f=S.f,e=[],p=f.phone||"",a=+f.age;
+ if(!/^[\p{L} .'-]{2,60}$/u.test((f.name||"").trim()))e.push("Enter your full name (letters only).");
+ if(!f.age||!Number.isInteger(a)||a<0||a>120)e.push("Enter a valid age (0–120).");
+ if(!f.gender)e.push("Select a gender.");
+ if(!/^[\d\s()+-]+$/.test(p)||digits(p).length<7||digits(p).length>15)e.push("Enter a valid phone number (7–15 digits).");
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test((f.email||"").trim()))e.push("Enter a valid email address.");
+ if((f.reason||"").trim().length<3)e.push("Tell us briefly why you are visiting.");
+ return e}
+const step5=()=>{const d=docById(S.doc),f=S.f;return'<h2>Review and confirm</h2><div class="card">'+row("Doctor",d.name)+row("Department",deptById(d.dept).name)+row("When",fmtD(S.date)+", "+S.time)+row("Fee","$"+d.fee)+row("Patient",f.name.trim()+" ("+f.age+", "+f.gender+")")+row("Phone",f.phone)+row("Email",f.email)+row("Reason",f.reason)+row("Visit",f.type+" · "+f.visit)+'</div><div class="actions"><button class="btn ghost" data-act="back">Back</button><button class="btn" data-act="confirm">Confirm booking</button></div>'};
+function doneHtml(){const a=S.done,d=docById(a.doc);return'<div class="card ok"><h2>✅ '+(S.rs?"Appointment rescheduled":"Appointment confirmed")+'</h2><p class="ref">'+esc(a.id)+'</p><p class="mu">Save this ID and your phone number to manage the booking.</p>'+row("Patient",a.name)+row("Doctor",d.name)+row("Department",deptById(a.dept).name)+row("When",fmtD(a.date)+", "+a.time)+row("Fee","$"+d.fee)+row("Visit",a.type+" · "+a.visit)+'</div><div class="actions"><button class="btn" data-act="ics" data-id="'+a.id+'">Download .ics</button><button class="btn ghost" data-act="again">Book another</button></div>'}
+function apptCard(a){const d=docById(a.doc),up=a.status==="booked"&&a.date+" "+a.time>nowStr();
+ return'<div class="card"><div class="ref">'+esc(a.id)+' <span class="badge '+a.status+'">'+ST[a.status]+'</span></div>'+row("Patient",a.name)+row("Doctor",d.name)+row("Department",deptById(a.dept).name)+row("When",fmtD(a.date)+", "+a.time)+row("Visit",a.type+" · "+a.visit)+(up?'<div class="actions"><button class="btn" data-act="resched" data-id="'+a.id+'">Reschedule</button><button class="btn danger" data-act="cancel" data-id="'+a.id+'">Cancel</button></div>':"")+(a.status==="booked"?'<button class="btn ghost" data-act="ics" data-id="'+a.id+'">Add to calendar (.ics)</button>':"")+'</div>'}
+function mineHtml(){let h='<h2>My appointments</h2><form class="card" id="lk"><label for="lp">Phone number used to book</label><input id="lp" type="tel" required value="'+esc(S.lk.phone)+'"><label for="li">Booking ID</label><input id="li" required value="'+esc(S.lk.id)+'"><div class="actions"><button class="btn">Find appointment</button></div></form>';
+ if(S.lk.searched){const a=appts().find(x=>x.id===S.lk.id.trim().toUpperCase()&&digits(x.phone)===digits(S.lk.phone));h+=a?apptCard(a):'<p class="empty">No appointment found. Check your phone number and booking ID.</p>'}
+ return h}
+
+// ---- patient actions ----
+function confirmBooking(){const d=docById(S.doc),all=appts(),f=S.f,ph=digits(f.phone),s=slotList(d,S.date).find(x=>x.t===S.time); // re-read storage: guards against another tab
+ if(!s||s.st!=="avail")return fail("Sorry, that slot was just taken. Please choose another time.",3);
+ if(all.some(a=>a.status==="booked"&&digits(a.phone)===ph&&a.date===S.date&&a.time===S.time))return fail("You already have an appointment at this time.",3);
+ let id;do{id="HB"+Math.random().toString(36).slice(2,8).toUpperCase()}while(all.some(a=>a.id===id));
+ const a={id,doc:d.id,dept:d.dept,date:S.date,time:S.time,name:f.name.trim(),age:+f.age,gender:f.gender,phone:f.phone.trim(),email:f.email.trim(),reason:f.reason.trim(),type:f.type,visit:f.visit,status:"booked",created:Date.now()};
+ all.push(a);if(!Store.set("appts",all))return fail("Could not save: browser storage is unavailable.",5);
+ S.done=a;S.rs=false;render()}
+function doResched(){const L=appts(),a=L.find(x=>x.id===S.resched),d=docById(S.doc),s=slotList(d,S.date).find(x=>x.t===S.time);
+ if(!a||a.status!=="booked")return fail("This appointment can no longer be changed.");
+ if(!s||s.st!=="avail")return fail("That slot is not available. Pick another.");
+ if(L.some(x=>x.id!==a.id&&x.status==="booked"&&digits(x.phone)===digits(a.phone)&&x.date===S.date&&x.time===S.time))return fail("You already have an appointment at that time.");
+ a.date=S.date;a.time=S.time;Store.set("appts",L);S.done=a;S.rs=true;S.resched=null;render()}
+function cancelModal(id){modal('<h3>Cancel this appointment?</h3><p>This cannot be undone.</p><div class="actions"><button class="btn ghost" id="n">Keep it</button><button class="btn danger" id="y">Yes, cancel</button></div>',(bg,close)=>{
+ bg.querySelector("#n").onclick=close;bg.querySelector("#y").onclick=()=>{const L=appts(),a=L.find(x=>x.id===id);if(a)a.status="cancelled";Store.set("appts",L);close();render()}})}
+function waitModal(){const d=docById(S.doc);modal('<h3>Join the waitlist</h3><p class="mu">'+esc(d.name)+' · '+esc(fmtD(S.date))+'</p><form id="wf"><label for="wn">Name</label><input id="wn" required><label for="wp">Phone</label><input id="wp" type="tel" required><div class="err" id="we" role="alert" hidden></div><div class="actions"><button type="button" class="btn ghost" id="wc">Close</button><button class="btn">Join</button></div></form>',(bg,close)=>{
+ bg.querySelector("#wc").onclick=close;bg.querySelector("#wf").onsubmit=ev=>{ev.preventDefault();const n=bg.querySelector("#wn").value.trim(),p=bg.querySelector("#wp").value,er=bg.querySelector("#we");
+  const bad=!/^[\p{L} .'-]{2,60}$/u.test(n)?"Enter your name.":(!/^[\d\s()+-]+$/.test(p)||digits(p).length<7||digits(p).length>15)?"Enter a valid phone number.":"";
+  if(bad){er.textContent=bad;er.hidden=false;return}
+  const w=Store.get("waitlist",[]);if(!w.some(x=>x.doc===d.id&&x.date===S.date&&digits(x.phone)===digits(p)))w.push({doc:d.id,date:S.date,name:n,phone:p,created:Date.now()});
+  Store.set("waitlist",w);bg.querySelector(".modal").innerHTML='<h3>You are on the waitlist</h3><p>The hospital can contact you if a slot opens.</p><button class="btn" id="wk">OK</button>';const k=bg.querySelector("#wk");k.onclick=close;k.focus()}})}
+function act(a,d){
+ if(a==="dept"){S.dept=d.id||null;S.step=2}
+ else if(a==="doc"){if(S.doc!==d.id){S.date=null;S.time=null}S.doc=d.id}
+ else if(a==="date"){S.date=d.d;S.time=null}
+ else if(a==="time")S.time=d.t;
+ else if(a==="back"){if(S.resched){S.resched=null;S.view="mine"}else S.step=Math.max(1,S.step-1)}
+ else if(a==="next"){if(S.step===3&&S.resched)return doResched();if(S.step===4){S.err=validate();if(S.err.length)return render()}S.step++}
+ else if(a==="confirm")return confirmBooking();
+ else if(a==="wait")return waitModal();
+ else if(a==="ics"){ics(appts().find(x=>x.id===d.id));return}
+ else if(a==="again"){S=fresh()}
+ else if(a==="cancel")return cancelModal(d.id);
+ else if(a==="resched"){const x=appts().find(y=>y.id===d.id);S.resched=x.id;S.doc=x.doc;S.dept=x.dept;S.date=null;S.time=null;S.done=null;S.view="book";S.step=3}
+ else if(a==="a-status"){const L=appts(),x=L.find(y=>y.id===d.id);if(x)x.status=d.s;Store.set("appts",L)}
+ else if(a==="a-block"||a==="a-bday"){const B=blocks();B.push({doc:A.doc,date:A.date,time:a==="a-bday"?null:d.t});Store.set("blocks",B)}
+ else if(a==="a-unblock"||a==="a-ubday")Store.set("blocks",blocks().filter(b=>!(b.doc===A.doc&&b.date===A.date&&(a==="a-ubday"?!b.time:b.time===d.t))));
+ else if(a==="a-csv")return csv();
+ render()}
+
+function render(){if(page==="admin")return renderAdmin();
+ $$(".tab").forEach(b=>{const on=b.dataset.v===S.view;b.classList.toggle("on",on);b.setAttribute("aria-current",on?"page":"false")});
+ const c=S.view==="mine"?mineHtml():S.done?doneHtml():prog()+[0,step1,step2,step3,step4,step5][S.step](),eb=errBox(),key=S.view+S.step+(S.done?1:0);
+ app.innerHTML=(Store.ok?"":'<div class="err" role="alert">Browser storage is unavailable, so bookings cannot be saved.</div>')+eb+c;
+ if(key!==lastKey||eb){window.scrollTo(0,0);lastKey=key}S.err=[]}
+
+// ---- admin ----
+let A={doc:DOCTORS[0].id,date:iso(new Date()),ok:false};
+function renderAdmin(){try{A.ok=A.ok||sessionStorage.getItem("hb_admin")==="1"}catch(e){}
+ if(!A.ok){app.innerHTML='<form class="card" id="pin"><h2>Admin sign-in</h2><label for="pn">PIN</label><input id="pn" type="password" inputmode="numeric" autocomplete="off" required><div class="err" id="pe" role="alert" hidden>Wrong PIN.</div><div class="actions"><button class="btn">Unlock</button></div></form>';return}
+ const L=appts(),d=docById(A.doc),done=L.filter(a=>a.status==="completed").length,ns=L.filter(a=>a.status==="noshow").length,cnt={};
+ L.forEach(a=>cnt[a.dept]=(cnt[a.dept]||0)+1);const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
+ const off=HOLIDAYS.includes(A.date.slice(5))||!d.days.includes(parse(A.date).getDay()),dayB=blocks().some(b=>b.doc===d.id&&b.date===A.date&&!b.time),W=Store.get("waitlist",[]).filter(w=>w.doc===d.id&&w.date===A.date);
+ const sb=(l,s,id)=>'<button class="btn sm ghost" data-act="a-status" data-s="'+s+'" data-id="'+id+'">'+l+'</button>';
+ let rows="";if(!off)rows=slotList(d,A.date).map(s=>{const a=L.find(x=>x.doc===d.id&&x.date===A.date&&x.time===s.t&&x.status!=="cancelled");
+  const info=a?esc(a.name)+" · "+esc(a.phone)+"<br><small>"+esc(a.reason)+" ("+a.type+")</small> <span class=\"badge "+a.status+"\">"+ST[a.status]+"</span>":({avail:"Free",past:"Past (free)",blocked:"Blocked",booked:"Booked"})[s.st];
+  let b="";if(a&&a.status==="booked")b=sb("Completed","completed",a.id)+sb("No-show","noshow",a.id)+'<button class="btn sm danger" data-act="cancel" data-id="'+a.id+'">Cancel</button>';
+  else if(!a&&!dayB&&s.st==="blocked")b='<button class="btn sm ghost" data-act="a-unblock" data-t="'+s.t+'">Unblock</button>';
+  else if(!a&&!dayB&&s.st==="avail")b='<button class="btn sm ghost" data-act="a-block" data-t="'+s.t+'">Block</button>';
+  return'<tr><th scope="row">'+s.t+'</th><td>'+info+'</td><td>'+b+'</td></tr>'}).join("");
+ app.innerHTML='<div class="stats"><div class="card"><small>Total bookings</small><b>'+L.length+'</b></div><div class="card"><small>No-show rate</small><b>'+(done+ns?Math.round(ns/(done+ns)*100)+"%":"–")+'</b></div><div class="card"><small>Busiest department</small><b>'+(top?esc(deptById(top[0]).name)+" ("+top[1]+")":"–")+'</b></div></div>'
+ +'<div class="card"><label for="ad">Doctor</label><select id="ad" data-a="doc">'+DOCTORS.map(x=>'<option value="'+x.id+'"'+(x.id===A.doc?" selected":"")+'>'+esc(x.name)+' – '+esc(deptById(x.dept).name)+'</option>').join("")+'</select><label for="at">Date</label><input id="at" type="date" data-a="date" value="'+A.date+'">'
+ +'<div class="actions"><button class="btn ghost" data-act="'+(dayB?"a-ubday":"a-bday")+'">'+(dayB?"Unblock whole day":"Block whole day")+'</button><button class="btn" data-act="a-csv">Export CSV</button></div></div>'
+ +(off?'<p class="empty">Not a working day for this doctor (day off or holiday).</p>':'<div class="tw"><table><caption class="mu">Schedule</caption><thead><tr><th>Time</th><th>Details</th><th>Actions</th></tr></thead><tbody>'+rows+'</tbody></table></div>')
+ +(W.length?'<div class="card"><h3>Waitlist for this day</h3>'+W.map(w=>row(w.name,w.phone)).join("")+'</div>':"")}
+
+// ---- events ----
+app.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b&&!b.disabled)act(b.dataset.act,b.dataset)});
+app.addEventListener("input",e=>{const t=e.target;
+ if(t.dataset.f)S.f[t.dataset.f]=t.value;
+ else if(t.dataset.filter){const k=t.dataset.filter;S[k]=t.type==="checkbox"?t.checked:(k==="dept"?t.value||null:t.value);$("#dl").innerHTML=docList()}
+ else if(t.dataset.a&&t.value){A[t.dataset.a]=t.value;render()}});
+app.addEventListener("submit",e=>{e.preventDefault();
+ if(e.target.id==="lk"){S.lk={phone:$("#lp").value,id:$("#li").value,searched:true};render()}
+ else if(e.target.id==="pin"){if($("#pn").value===ADMIN_PIN){A.ok=true;try{sessionStorage.setItem("hb_admin","1")}catch(x){}render()}else $("#pe").hidden=false}});
+$$(".tab").forEach(b=>b.onclick=()=>{S.view=b.dataset.v;render()});
+addEventListener("storage",e=>{if(!e.key||!e.key.startsWith("hb_"))return; // another tab changed data
+ if(page==="admin"||S.view==="mine"||(S.view==="book"&&S.step===3&&!S.done))render()});
+// ---- single-file mode switch: patient app, or admin at #admin ----
+function mode(){page=location.hash==="#admin"?"admin":"book";
+ $("#nav").hidden=page==="admin";
+ $("#ttl").textContent=page==="admin"?"🏥 Admin dashboard":"🏥 City Hospital Appointments";
+ $("#note").textContent=page==="admin"?"Demo only. The PIN is checked in the browser and is not real security.":"Demo only. For emergencies call your local emergency number. Do not enter real medical data.";
+ $("#ft").innerHTML=page==="admin"?'<a href="#">← Patient booking</a>':'<a href="#admin">Admin</a>';render()}
+addEventListener("hashchange",mode);mode();
+</script>
+</body>
+</html>
