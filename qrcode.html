@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contact Us on WhatsApp</title>
+<style>
+  :root {
+    --bg: #f0f4f8;
+    --card: #ffffff;
+    --text: #102a43;
+    --muted: #486581;
+    --wa: #25D366;
+    --wa-dark: #128C7E;
+    --border: #d9e2ec;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px 24px;
+    max-width: 380px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 10px 25px rgba(16, 42, 67, 0.08);
+  }
+  .badge {
+    display: inline-block;
+    background: #e6fffa;
+    color: var(--wa-dark);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 99px;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  h1 {
+    font-size: 22px;
+    margin-bottom: 6px;
+  }
+  p {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.5;
+    margin-bottom: 20px;
+  }
+  .qr-wrap {
+    background: #ffffff;
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    display: inline-block;
+    margin-bottom: 18px;
+  }
+  canvas {
+    display: block;
+    width: 210px;
+    height: 210px;
+  }
+  .phone-label {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 18px;
+  }
+  .btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    background: var(--wa);
+    color: #ffffff;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 16px;
+    padding: 14px 20px;
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(37, 211, 102, 0.35);
+  }
+  .btn:active {
+    transform: scale(0.98);
+    background: var(--wa-dark);
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <span class="badge">Contact Us</span>
+  <h1>Chat on WhatsApp</h1>
+  <p>Scan this QR code with your phone camera or tap the button below to send an automatic message.</p>
+
+  <div class="qr-wrap">
+    <canvas id="qr" width="210" height="210"></canvas>
+  </div>
+
+  <div class="phone-label">+91 91238 64485</div>
+
+  <a id="wa-link" class="btn" href="https://api.whatsapp.com/send?phone=919123864485&text=Hello%2C%20I%20would%20like%20to%20contact%20you.">
+    Send WhatsApp Message
+  </a>
+</div>
+
+<script>
+// Configuration
+const PHONE = "919123864485";
+const MESSAGE = "Hello, I would like to contact you.";
+const WA_URL = "https://api.whatsapp.com/send?phone=" + PHONE + "&text=" + encodeURIComponent(MESSAGE);
+
+// Update button link & mobile intent handler
+const btn = document.getElementById("wa-link");
+btn.href = WA_URL;
+btn.addEventListener("click", function(e) {
+  if (/Android|iPhone|iPad/i.test(navigator.userAgent)) {
+    e.preventDefault();
+    window.location.href = "whatsapp://send?phone=" + PHONE + "&text=" + encodeURIComponent(MESSAGE);
+    setTimeout(() => { window.location.href = WA_URL; }, 800);
+  }
+});
+
+// Self-contained QR Code Generator (Version 4, Level L, Byte Mode)
+(function drawQR(text, canvas) {
+  // Minimal Reed-Solomon & QR matrix builder for URLs up to 78 chars
+  const size = 33; // Version 4 (33x33)
+  const modules = Array.from({ length: size }, () => Array(size).fill(null));
+  const isFunc = Array.from({ length: size }, () => Array(size).fill(false));
+
+  function setMod(r, c, dark, func = true) {
+    if (r >= 0 && r < size && c >= 0 && c < size) {
+      modules[r][c] = dark;
+      if (func) isFunc[r][c] = true;
+    }
+  }
+
+  // Finder patterns
+  function addFinder(row, col) {
+    for (let r = -1; r <= 7; r++) {
+      for (let c = -1; c <= 7; c++) {
+        const dark = (r >= 0 && r <= 6 && (c === 0 || c === 6)) ||
+                     (c >= 0 && c <= 6 && (r === 0 || r === 6)) ||
+                     (r >= 2 && r <= 4 && c >= 2 && c <= 4);
+        setMod(row + r, col + c, dark);
+      }
+    }
+  }
+  addFinder(0, 0);
+  addFinder(0, size - 7);
+  addFinder(size - 7, 0);
+
+  // Alignment pattern at (26, 26) for Version 4
+  for (let r = -2; r <= 2; r++) {
+    for (let c = -2; c <= 2; c++) {
+      const dark = Math.max(Math.abs(r), Math.abs(c)) !== 1;
+      setMod(26 + r, 26 + c, dark);
+    }
+  }
+
+  // Timing patterns
+  for (let i = 8; i < size - 8; i++) {
+    setMod(6, i, i % 2 === 0);
+    setMod(i, 6, i % 2 === 0);
+  }
+
+  // Reserve format info & dark module
+  setMod(size - 8, 8, true);
+  for (let i = 0; i < 9; i++) {
+    if (i !== 6) { setMod(8, i, false); setMod(i, 8, false); }
+  }
+  for (let i = 0; i < 8; i++) {
+    setMod(8, size - 1 - i, false);
+    if (i < 7) setMod(size - 1 - i, 8, false);
+  }
+
+  // Encode data (Byte mode: 0100 + 8-bit length + bytes + terminator + padding)
+  const bytes = Array.from(new TextEncoder().encode(text));
+  const bits = [0, 1, 0, 0];
+  for (let i = 7; i >= 0; i--) bits.push((bytes.length >> i) & 1);
+  for (const b of bytes) {
+    for (let i = 7; i >= 0; i--) bits.push((b >> i) & 1);
+  }
+  for (let i = 0; i < 4 && bits.length < 80 * 8; i++) bits.push(0);
+  while (bits.length % 8 !== 0) bits.push(0);
+
+  const dataBytes = [];
+  for (let i = 0; i < bits.length; i += 8) {
+    let val = 0;
+    for (let j = 0; j < 8; j++) val = (val << 1) | bits[i + j];
+    dataBytes.push(val);
+  }
+  const padBytes = [0xEC, 0x11];
+  let padIdx = 0;
+  while (dataBytes.length < 80) {
+    dataBytes.push(padBytes[padIdx % 2]);
+    padIdx++;
+  }
+
+  // Reed-Solomon Error Correction (20 EC codewords for Version 4-L)
+  const gfExp = new Uint8Array(512), gfLog = new Uint8Array(256);
+  let x = 1;
+  for (let i = 0; i < 255; i++) {
+    gfExp[i] = x; gfLog[x] = i;
+    x <<= 1; if (x & 0x100) x ^= 0x11D;
+  }
+  for (let i = 255; i < 512; i++) gfExp[i] = gfExp[i - 255];
+  const gfMul = (a, b) => (a === 0 || b === 0) ? 0 : gfExp[gfLog[a] + gfLog[b]];
+
+  // Generator polynomial for degree 20
+  let poly = [1];
+  for (let i = 0; i < 20; i++) {
+    const next = new Array(poly.length + 1).fill(0);
+    for (let j = 0; j < poly.length; j++) {
+      next[j] ^= poly[j];
+      next[j + 1] ^= gfMul(poly[j], gfExp[i]);
+    }
+    poly = next;
+  }
+
+  const msg = dataBytes.concat(new Array(20).fill(0));
+  for (let i = 0; i < dataBytes.length; i++) {
+    const coef = msg[i];
+    if (coef !== 0) {
+      for (let j = 1; j < poly.length; j++) {
+        msg[i + j] ^= gfMul(poly[j], coef);
+      }
+    }
+  }
+  const fullCodewords = dataBytes.concat(msg.slice(dataBytes.length));
+  const allBits = [];
+  for (const cw of fullCodewords) {
+    for (let i = 7; i >= 0; i--) allBits.push((cw >> i) & 1);
+  }
+
+  // Place data bits with Mask 0 ((r + c) % 2 === 0)
+  let bitIdx = 0, up = true;
+  for (let col = size - 1; col > 0; col -= 2) {
+    if (col === 6) col--;
+    for (let i = 0; i < size; i++) {
+      const r = up ? size - 1 - i : i;
+      for (let dc = 0; dc < 2; dc++) {
+        const c = col - dc;
+        if (!isFunc[r][c]) {
+          let bit = bitIdx < allBits.length ? allBits[bitIdx++] : 0;
+          if ((r + c) % 2 === 0) bit ^= 1;
+          modules[r][c] = bit === 1;
+        }
+      }
+    }
+    up = !up;
+  }
+
+  // Format bits for Error Level L (01) + Mask 0 (000) -> 0x77C4
+  const fmt = 0x77C4;
+  for (let i = 0; i < 15; i++) {
+    const dark = ((fmt >> i) & 1) === 1;
+    if (i < 6) modules[8][i] = dark;
+    else if (i < 8) modules[8][i + 1] = dark;
+    else modules[8][size - 15 + i] = dark;
+
+    if (i < 8) modules[size - 1 - i][8] = dark;
+    else if (i < 9) modules[15 - i][8] = dark;
+    else modules[14 - i][8] = dark;
+  }
+
+  // Render to Canvas
+  const ctx = canvas.getContext("2d");
+  const scale = Math.floor(canvas.width / (size + 2));
+  const offset = Math.floor((canvas.width - size * scale) / 2);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#000000";
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      if (modules[r][c]) {
+        ctx.fillRect(offset + c * scale, offset + r * scale, scale, scale);
+      }
+    }
+  }
+})(WA_URL, document.getElementById("qr"));
+</script>
+</body>
+</html>
