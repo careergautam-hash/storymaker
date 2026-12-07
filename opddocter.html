@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Live Doctor OPD Token & Queue Tracker</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --primary: #0f766e;
+    --primary-dark: #115e59;
+    --green: #15803d;
+    --green-bg: #dcfce7;
+    --amber: #b45309;
+    --amber-bg: #fef3c7;
+    --red: #b91c1c;
+    --red-bg: #fee2e2;
+    --blue: #1d4ed8;
+    --blue-bg: #dbeafe;
+    --wa: #25D366;
+    --shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    padding-bottom: 32px;
+  }
+  .container {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 12px;
+  }
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .lang-btn, .mode-btn {
+    border: 1.5px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    font-weight: 700;
+    font-size: 13px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .mode-btn.active {
+    background: var(--text);
+    color: #fff;
+    border-color: var(--text);
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+  .clinic-name {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--primary-dark);
+    margin-bottom: 2px;
+  }
+  .doc-info {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .clinic-addr {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 2px;
+    margin-bottom: 12px;
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 99px;
+    font-weight: 800;
+    font-size: 14px;
+    width: 100%;
+    justify-content: center;
+  }
+  .status-open { background: var(--green-bg); color: var(--green); border: 1.5px solid #86efac; }
+  .status-break { background: var(--amber-bg); color: var(--amber); border: 1.5px solid #fcd34d; }
+  .status-closed { background: var(--red-bg); color: var(--red); border: 1.5px solid #fca5a5; }
+  .pulse {
+    width: 10px; height: 10px; border-radius: 50%; background: currentColor;
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(1.3)} }
+
+  .hero {
+    text-align: center;
+    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    border: 2px solid var(--primary);
+  }
+  .hero-label {
+    font-size: 14px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--primary-dark);
+  }
+  .token-big {
+    font-size: 84px;
+    font-weight: 900;
+    line-height: 1.05;
+    color: var(--text);
+    margin: 6px 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .meta-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+    margin-top: 8px;
+  }
+  .meta-box small {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .meta-box strong {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  .sec-title {
+    font-size: 16px;
+    font-weight: 800;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .input-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  input, select {
+    width: 100%;
+    padding: 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 700;
+    background: #fff;
+    color: var(--text);
+  }
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--primary);
+  }
+  .advice-box {
+    border-radius: 14px;
+    padding: 14px;
+    margin-top: 8px;
+  }
+  .advice-leave { background: var(--green-bg); color: var(--green); border: 2px solid #4ade80; }
+  .advice-ready { background: var(--amber-bg); color: var(--amber); border: 2px solid #fbbf24; }
+  .advice-relax { background: var(--blue-bg); color: var(--blue); border: 2px solid #60a5fa; }
+  .advice-missed { background: var(--red-bg); color: var(--red); border: 2px solid #f87171; }
+  .advice-head {
+    font-size: 18px;
+    font-weight: 900;
+    margin-bottom: 4px;
+  }
+  .advice-sub {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .alert-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--border);
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .switch {
+    position: relative;
+    width: 48px;
+    height: 26px;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; cursor: pointer; inset: 0;
+    background: #cbd5e1; border-radius: 99px; transition: .2s;
+  }
+  .slider:before {
+    content: ""; position: absolute; height: 20px; width: 20px;
+    left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: .2s;
+  }
+  input:checked + .slider { background: var(--primary); }
+  input:checked + .slider:before { transform: translateX(22px); }
+
+  .btn {
+    width: 100%;
+    padding: 14px 16px;
+    border: none;
+    border-radius: 14px;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-decoration: none;
+  }
+  .btn:active { opacity: 0.85; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-wa { background: var(--wa); color: #fff; box-shadow: 0 4px 12px rgba(37, 211, 102, 0.3); }
+  .btn-dark { background: var(--text); color: #fff; }
+  .btn-outline { background: #fff; color: var(--text); border: 1.5px solid var(--border); }
+  .btn-danger { background: var(--red-bg); color: var(--red); border: 1.5px solid #fca5a5; }
+  .btn-huge {
+    font-size: 22px;
+    padding: 20px;
+    background: var(--green);
+    color: #fff;
+    box-shadow: 0 6px 18px rgba(21, 128, 61, 0.3);
+  }
+
+  .ctrl-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .jump-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .jump-row input { flex: 1; }
+  .jump-row button { width: auto; padding: 12px 18px; }
+  .status-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .status-grid .btn { font-size: 13px; padding: 11px 8px; }
+
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.7);
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px; z-index: 50;
+  }
+  .modal {
+    background: #fff; border-radius: 20px; padding: 20px;
+    max-width: 380px; width: 100%; text-align: center;
+  }
+  .qr-frame {
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 12px;
+    display: inline-block;
+    margin: 12px 0;
+    background: #fff;
+  }
+  .hidden { display: none !important; }
+  .footer {
+    text-align: center;
+    margin-top: 8px;
+  }
+  .footer small {
+    display: block;
+    color: var(--muted);
+    margin-top: 10px;
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="topbar">
+    <button type="button" class="lang-btn" id="langToggle">🌐 हिंदी</button>
+    <button type="button" class="mode-btn" id="modeToggle">🔐 <span data-i18n="staffMode">Clinic Staff Mode</span></button>
+  </div>
+
+  <div class="card">
+    <div class="clinic-name" id="dispClinic">Shree Krishna Polyclinic</div>
+    <div class="doc-info" id="dispDoc">Dr. R. K. Sharma (MBBS, MD - General Medicine)</div>
+    <div class="clinic-addr" id="dispAddr">Main Road, Near Station Chowk, Munger, Bihar</div>
+    <div id="dispStatus" class="status-pill status-open">
+      <span class="pulse"></span>
+      <span id="dispStatusText">OPD Open • Doctor Seeing Patients</span>
+    </div>
+  </div>
+
+  <div id="patientView">
+    <div class="card hero">
+      <div class="hero-label" data-i18n="runningToken">Current Running Token</div>
+      <div class="token-big" id="dispToken">14</div>
+      <div class="meta-row">
+        <div class="meta-box">
+          <small data-i18n="totalIssued">Total Tokens Today</small>
+          <strong id="dispTotal">32</strong>
+        </div>
+        <div class="meta-box">
+          <small data-i18n="lastUpdated">Last Updated</small>
+          <strong id="dispUpdated">Just now</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title">🏡 <span data-i18n="calcTitle">When Should I Leave Home?</span></div>
+      <div class="input-grid">
+        <div>
+          <label for="myToken" data-i18n="yourToken">Your Token No.</label>
+          <input type="number" id="myToken" min="1" max="500" placeholder="e.g. 24">
+        </div>
+        <div>
+          <label for="travelTime" data-i18n="travelTime">Travel From Village</label>
+          <select id="travelTime">
+            <option value="15">15 mins</option>
+            <option value="30" selected>30 mins</option>
+            <option value="45">45 mins</option>
+            <option value="60">1 hour</option>
+            <option value="90">1.5 hours</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="adviceContainer"></div>
+
+      <div class="alert-row">
+        <span data-i18n="notifyLabel">🔔 Beep & Vibrate 3 Tokens Before</span>
+        <label class="switch">
+          <input type="checkbox" id="alertToggle">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <div id="staffView" class="hidden">
+    <div class="card" style="border:2px solid var(--text);">
+      <div class="sec-title" style="justify-content:space-between;">
+        <span>🩺 <span data-i18n="counterPanel">Compounder Live Counter</span></span>
+        <span style="font-size:13px;color:var(--muted);"><span data-i18n="issuedShort">Issued</span>: <b id="staffTotal">32</b></span>
+      </div>
+
+      <div style="text-align:center;margin:8px 0 14px;">
+        <div style="font-size:12px;font-weight:800;color:var(--muted);" data-i18n="runningToken">CURRENT RUNNING TOKEN</div>
+        <div class="token-big" id="staffToken" style="font-size:72px;">14</div>
+      </div>
+
+      <button type="button" class="btn btn-huge" id="btnNextToken">
+        ➕ <span data-i18n="nextTokenBtn">NEXT TOKEN (+1)</span>
+      </button>
+
+      <div class="ctrl-row">
+        <button type="button" class="btn btn-outline" id="btnPrevToken">↩️ <span data-i18n="undoBtn">Back (-1)</span></button>
+        <button type="button" class="btn btn-primary" id="btnIssueToken">🎟️ <span data-i18n="issueBtn">Issue Token (+1)</span></button>
+      </div>
+
+      <div class="jump-row">
+        <input type="number" id="jumpInput" min="0" max="500" placeholder="Jump to token #">
+        <button type="button" class="btn btn-dark" id="btnJumpToken" data-i18n="setBtn">Set</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title">🚦 <span data-i18n="opdStatusTitle">Clinic Status Control</span></div>
+      <div class="status-grid">
+        <button type="button" class="btn" id="btnStOpen" style="background:var(--green-bg);color:var(--green);">🟢 <span data-i18n="stOpen">OPD Active</span></button>
+        <button type="button" class="btn" id="btnStBreak" style="background:var(--amber-bg);color:var(--amber);">🟡 <span data-i18n="stBreak">15-Min Break</span></button>
+        <button type="button" class="btn" id="btnStClosed" style="background:var(--red-bg);color:var(--red);">🔴 <span data-i18n="stClosed">OPD Closed</span></button>
+        <button type="button" class="btn btn-danger" id="btnStReset">🔄 <span data-i18n="stReset">Reset Morning</span></button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title">📢 <span data-i18n="shareTitle">Broadcast & Gate QR Poster</span></div>
+      <button type="button" class="btn btn-wa" id="btnShareWa" style="margin-bottom:10px;">
+        📲 <span data-i18n="waShareBtn">Share Live Token on WhatsApp</span>
+      </button>
+      <button type="button" class="btn btn-outline" id="btnOpenQr">
+        🖨️ <span data-i18n="qrBtn">Print / Save Clinic QR Standee</span>
+      </button>
+    </div>
+
+    <div class="card">
+      <div class="sec-title">⚙️ <span data-i18n="setupTitle">Clinic Settings</span></div>
+      <div style="display:grid;gap:10px;">
+        <div>
+          <label data-i18n="lblClinic">Clinic / Hospital Name</label>
+          <input type="text" id="cfgClinic">
+        </div>
+        <div>
+          <label data-i18n="lblDoc">Doctor Name & Degree</label>
+          <input type="text" id="cfgDoc">
+        </div>
+        <div>
+          <label data-i18n="lblAddr">Clinic Address / Town</label>
+          <input type="text" id="cfgAddr">
+        </div>
+        <div class="input-grid" style="margin-bottom:0;">
+          <div>
+            <label data-i18n="lblSpeed">Avg Mins / Patient</label>
+            <input type="number" id="cfgSpeed" min="1" max="60">
+          </div>
+          <div>
+            <label data-i18n="lblPin">Staff PIN (4-Digit)</label>
+            <input type="text" id="cfgPin" maxlength="4" inputmode="numeric">
+          </div>
+        </div>
+        <div>
+          <label data-i18n="lblWa">Reception WhatsApp Number (with 91)</label>
+          <input type="tel" id="cfgWa" placeholder="919123864485">
+        </div>
+        <button type="button" class="btn btn-dark" id="btnSaveCfg">💾 <span data-i18n="saveBtn">Save Settings</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <a id="footerWaBtn" class="btn btn-wa" href="https://api.whatsapp.com/send?phone=919123864485" target="_blank" rel="noopener">
+      💬 <span data-i18n="contactReception">Contact Reception on WhatsApp</span>
+    </a>
+    <small data-i18n="footerNote">Live OPD Queue Tracker • Check token before leaving village</small>
+  </div>
+</div>
+
+<div id="pinModal" class="modal-bg hidden">
+  <div class="modal">
+    <h3 style="margin-bottom:6px;" data-i18n="enterPin">Enter Staff PIN</h3>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:12px;" data-i18n="defaultPinHint">Default PIN is 1234</p>
+    <input type="password" id="pinInput" maxlength="4" inputmode="numeric" style="text-align:center;font-size:24px;letter-spacing:8px;margin-bottom:12px;" placeholder="••••">
+    <div class="ctrl-row">
+      <button type="button" class="btn btn-outline" id="btnCancelPin" data-i18n="cancelBtn">Cancel</button>
+      <button type="button" class="btn btn-primary" id="btnVerifyPin" data-i18n="unlockBtn">Unlock</button>
+    </div>
+  </div>
+</div>
+
+<div id="qrModal" class="modal-bg hidden">
+  <div class="modal">
+    <h3 id="qrModalClinic" style="color:var(--primary-dark);">Shree Krishna Polyclinic</h3>
+    <p style="font-size:13px;color:var(--muted);" data-i18n="scanDesc">Scan to check Live OPD Token from home</p>
+    <div class="qr-frame">
+      <canvas id="qrCanvas" width="210" height="210"></canvas>
+    </div>
+    <div style="display:grid;gap:8px;">
+      <button type="button" class="btn btn-primary" id="btnDlStandee">⬇️ <span data-i18n="dlStandee">Download Printable Standee PNG</span></button>
+      <button type="button" class="btn btn-outline" id="btnCloseQr" data-i18n="closeBtn">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Safe Storage Helper (prevents crashes in restricted WebViews)
+const SafeStore = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+
+const DEFAULT_STATE = {
+  clinic: "Shree Krishna Polyclinic",
+  doc: "Dr. R. K. Sharma (MBBS, MD - General Medicine)",
+  addr: "Main Road, Station Chowk, Munger, Bihar",
+  status: "open",
+  token: 14,
+  total: 32,
+  speed: 7,
+  pin: "1234",
+  wa: "919123864485",
+  updatedAt: Date.now()
+};
+
+let state = Object.assign({}, DEFAULT_STATE);
+let lang = SafeStore.get("opd_lang") || "en";
+let isStaff = false;
+let lastBeepToken = null;
+
+const I18N = {
+  en: {
+    staffMode: "Clinic Staff Mode",
+    patientMode: "Patient View",
+    runningToken: "Current Running Token",
+    totalIssued: "Total Tokens Today",
+    lastUpdated: "Last Updated",
+    calcTitle: "When Should I Leave Home?",
+    yourToken: "Your Token No.",
+    travelTime: "Travel From Village",
+    notifyLabel: "🔔 Beep & Vibrate 3 Tokens Before",
+    counterPanel: "Compounder Live Counter",
+    issuedShort: "Issued",
+    nextTokenBtn: "NEXT TOKEN (+1)",
+    undoBtn: "Back (-1)",
+    issueBtn: "Issue Token (+1)",
+    setBtn: "Set",
+    opdStatusTitle: "Clinic Status Control",
+    stOpen: "OPD Active",
+    stBreak: "15-Min Break",
+    stClosed: "OPD Closed",
+    stReset: "Reset Morning",
+    shareTitle: "Broadcast & Gate QR Poster",
+    waShareBtn: "Share Live Token on WhatsApp",
+    qrBtn: "Print / Save Clinic QR Standee",
+    setupTitle: "Clinic Settings",
+    lblClinic: "Clinic / Hospital Name",
+    lblDoc: "Doctor Name & Degree",
+    lblAddr: "Clinic Address / Town",
+    lblSpeed: "Avg Mins / Patient",
+    lblPin: "Staff PIN (4-Digit)",
+    lblWa: "Reception WhatsApp Number (with 91)",
+    saveBtn: "Save Settings",
+    contactReception: "Contact Reception on WhatsApp",
+    footerNote: "Live OPD Queue Tracker • Check token before leaving village",
+    enterPin: "Enter Staff PIN",
+    defaultPinHint: "Default PIN is 1234",
+    cancelBtn: "Cancel",
+    unlockBtn: "Unlock",
+    scanDesc: "Scan to check Live OPD Token from home",
+    dlStandee: "Download Printable Standee PNG",
+    closeBtn: "Close",
+    statusOpenText: "OPD Open • Doctor Seeing Patients",
+    statusBreakText: "Tea / Lunch Break • Resuming Shortly",
+    statusClosedText: "OPD Closed • Next Session Tomorrow",
+    justNow: "Just now",
+    minsAgo: "mins ago",
+    leaveHead: "🟢 Leave Home Now!",
+    leaveSub: "{ahead} tokens ahead (~{wait} mins wait). Matches your {travel} mins travel time.",
+    readyHead: "🟡 Get Ready Soon!",
+    readySub: "{ahead} tokens ahead (~{wait} mins wait). Leave home around {time}.",
+    relaxHead: "🔵 Relax at Home",
+    relaxSub: "{ahead} tokens ahead (~{wait} mins wait). Leave home around {time}.",
+    missedHead: "🔴 Token Already Passed",
+    missedSub: "Running token is #{curr}. Please contact the reception counter immediately.",
+    closedWarn: "⚠️ OPD is currently closed. Confirm with reception before traveling."
+  },
+  hi: {
+    staffMode: "क्लिनिक स्टाफ मोड",
+    patientMode: "मरीज़ व्यू",
+    runningToken: "अभी चल रहा टोकन",
+    totalIssued: "आज के कुल टोकन",
+    lastUpdated: "अंतिम अपडेट",
+    calcTitle: "घर से कब निकलें? (अनुमानित समय)",
+    yourToken: "आपका टोकन नंबर",
+    travelTime: "गाँव से आने का समय",
+    notifyLabel: "🔔 3 टोकन पहले अलार्म / वाइब्रेशन",
+    counterPanel: "कंपाउंडर लाइव काउंटर",
+    issuedShort: "जारी टोकन",
+    nextTokenBtn: "अगला टोकन (+1)",
+    undoBtn: "पीछे (-1)",
+    issueBtn: "नया टोकन (+1)",
+    setBtn: "सेट करें",
+    opdStatusTitle: "ओपीडी स्थिति बदलें",
+    stOpen: "ओपीडी चालू",
+    stBreak: "15-मिनट ब्रेक",
+    stClosed: "ओपीडी बंद",
+    stReset: "सुबह रीसेट करें",
+    shareTitle: "व्हाट्सएप शेयर और गेट QR पोस्टर",
+    waShareBtn: "व्हाट्सएप पर लाइव टोकन भेजें",
+    qrBtn: "क्लिनिक QR स्टैंडी डाउनलोड करें",
+    setupTitle: "क्लिनिक सेटिंग्स",
+    lblClinic: "क्लिनिक / अस्पताल का नाम",
+    lblDoc: "डॉक्टर का नाम और डिग्री",
+    lblAddr: "पता / शहर",
+    lblSpeed: "प्रति मरीज़ औसत मिनट",
+    lblPin: 
